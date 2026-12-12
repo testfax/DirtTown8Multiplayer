@@ -1,0 +1,11 @@
+name = "DirtTown8Player"
+version = "1.0.1"
+description = "Host a Dirt Town session for up to eight players. Install on the host and all guests. Windows build 27290801."
+loader = "2.4.0"
+game = ["5c25db8fe242"]
+enabled = true
+
+[[setting]]
+name = "Test guest slot"
+default = "0"
+help = "Leave at 0 for normal play. For a private host test only, 5 or 8 starts guest allocation at that slot and leaves earlier guest slots empty. Restart after changing."
