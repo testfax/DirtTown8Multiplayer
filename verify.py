@@ -1,5 +1,6 @@
 """Run DirtTown8Player's compiled entry point and the game ID checks offline.
-Needs Python 3.10+, pefile, unicorn 2.1.x, the Windows game and Mod Loader 2.4.0 or 3.0.0.
+Use python verify.py --package PATH_TO_ZIP_OR_MOD_FOLDER with Python 3.11+ to check a distribution or install.
+Full emulation needs Python 3.10+, pefile, unicorn 2.1.x, the Windows game and Mod Loader 2.4.0 or 3.0.0.
 Run with python verify.py PATH_TO_DIRTTOWN_EXE PATH_TO_VERSION_DLL
 Only reads local files. Windows calls, settings, HookCall and the downstream draw are simulated.
 """
@@ -7,6 +8,53 @@ from pathlib import Path
 from hashlib import sha256
 from struct import pack, unpack
 import sys
+from zipfile import ZipFile
+
+RELEASE = '1.1.1'
+GAME_ID = '3c3449b46d64'
+STEAM_BUILD = '27345207'
+DLL = 'DirtTown8Player.dll'
+FOLDER = 'mods/DirtTown8Player/'
+
+def check_pair(manifest_bytes, binary):
+    import tomllib
+    mod = tomllib.loads(manifest_bytes.decode('utf-8-sig'))
+    if mod.get('game') != [GAME_ID]:
+        raise ValueError(f"mod.toml targets {mod.get('game')}, expected {GAME_ID}. Replace mod.toml and {DLL} together.")
+    if mod.get('version') != RELEASE or mod.get('name') != 'DirtTown8Player' or mod.get('enabled') is not True:
+        raise ValueError(f"Expected the enabled DirtTown8Player {RELEASE} manifest.")
+    markers = (f"v{RELEASE} active. 8 players".encode(), f"{GAME_ID} (Steam {STEAM_BUILD})".encode())
+    if binary[:2] != b'MZ' or any(marker not in binary for marker in markers):
+        raise ValueError(f"{DLL} does not match mod.toml. Replace both files with the {RELEASE} pair.")
+
+def check_package(path):
+    if path.is_dir():
+        # Accept the game root, its mods directory or the extracted mod itself.
+        folder = path
+        if (path / 'mods').is_dir():
+            folder = path / FOLDER
+        elif (path / 'DirtTown8Player').is_dir():
+            folder = path / 'DirtTown8Player'
+        check_pair((folder / 'mod.toml').read_bytes(), (folder / DLL).read_bytes())
+    else:
+        with ZipFile(path) as archive:
+            entries = [i.filename.replace(chr(92), '/') for i in archive.infolist() if not i.is_dir()]
+            if sorted(entries) != sorted([FOLDER+'mod.toml', FOLDER+DLL]):
+                raise ValueError('Expected only the manifest and DLL in mods/DirtTown8Player/.')
+            data = {i.filename.replace(chr(92), '/'):archive.read(i) for i in archive.infolist() if not i.is_dir()}
+            check_pair(data[FOLDER+'mod.toml'], data[FOLDER+DLL])
+
+if sys.argv[1:2] == ['--package']:
+    from zipfile import BadZipFile
+    if len(sys.argv) != 3:
+        sys.exit('Usage: python verify.py --package PATH_TO_ZIP_OR_MOD_FOLDER')
+    try:
+        check_package(Path(sys.argv[2]))
+    except (ValueError, OSError, BadZipFile) as err:
+        sys.exit(f'Package verification failed. {err}')
+    print(f'DirtTown8Player {RELEASE} manifest and DLL both target {GAME_ID} (Steam {STEAM_BUILD}).')
+    sys.exit(0)
+
 import pefile
 from unicorn import Uc, UC_ARCH_X86, UC_MODE_64, UC_HOOK_CODE, UC_PROT_READ, UC_PROT_EXEC, UC_PROT_ALL
 from unicorn.x86_const import (UC_X86_REG_RAX as AX, UC_X86_REG_RBX as BX, UC_X86_REG_RCX as CX,
@@ -25,10 +73,18 @@ gpe=pefile.PE(str(game),fast_load=True)
 lpe=pefile.PE(str(loader))
 dll=pefile.PE(str(module))
 manifest=(module.parent/'mod.toml').read_text(encoding='utf-8').splitlines()
-assert 'version = "1.1.0"' in manifest and 'game = ["3c3449b46d64"]' in manifest
+assert f'version = "{RELEASE}"' in manifest and f'game = ["{GAME_ID}"]' in manifest
+if sys.version_info >= (3,11):
+    check_package(module.parent)
+    if (root/'DirtTown8Player.zip').is_file():
+        check_package(root/'DirtTown8Player.zip')
+        with ZipFile(root/'DirtTown8Player.zip') as z:
+            for entry in z.infolist():
+                if not entry.is_dir():
+                    assert (root/entry.filename.replace(chr(92), '/')).read_bytes()==z.read(entry)
 version=dll.VS_FIXEDFILEINFO[0]
 assert version.FileVersionMS==version.ProductVersionMS==0x10001
-assert version.FileVersionLS==version.ProductVersionLS==0
+assert version.FileVersionLS==version.ProductVersionLS==0x10000
 assert dll.FILE_HEADER.Machine==0x8664
 G=0x145000000
 L=lpe.OPTIONAL_HEADER.ImageBase
@@ -325,7 +381,7 @@ for setting,first in [('0',1),('5',4),('8',7),('bogus',1),('',1)]:
     reset();attach()
     print(repr(setting),*logs)
     assert hook[0],logs
-    if first==1: assert any('v1.1.0 active. 8 players (1 host + 7 guests). Build 27345207.' in line for line in logs)
+    if first==1: assert any('v1.1.1 active. 8 players (1 host + 7 guests). Build 27345207.' in line for line in logs)
     expected=bytearray(gmem)
     for off,v in edits.items():expected[off]=v
     expected[0xbc55aa]=first
