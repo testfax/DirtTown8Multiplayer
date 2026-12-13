@@ -1,11 +1,16 @@
 name = "DirtTown8Player"
-version = "1.0.1"
-description = "Host a Dirt Town session for up to eight players. Install on the host and all guests. Windows build 27290801."
+version = "1.1.0"
+description = "Host a Dirt Town session for up to eight players. Install on the host and all guests. Windows build 27345207."
 loader = "2.4.0"
-game = ["5c25db8fe242"]
+game = ["3c3449b46d64"]
 enabled = true
 
 [[setting]]
 name = "Test guest slot"
 default = "0"
 help = "Leave at 0 for normal play. For a private host test only, 5 or 8 starts guest allocation at that slot and leaves earlier guest slots empty. Restart after changing."
+
+[[setting]]
+name = "Reduce guest detail"
+default = "1"
+help = "On High or Ultra, reduce distant vehicle, terrain and dirt detail when you join a session with 5 to 8 players. Host and single player keep normal detail. Set to 0 and restart to disable."
