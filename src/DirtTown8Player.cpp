@@ -1,4 +1,4 @@
-// DirtTown8Player 1.1.0. Dirt Town Mod Loader 2.4.0 SDK, Windows x64.
+// DirtTown8Player 1.1.1. Dirt Town Mod Loader 2.4.0 SDK, Windows x64.
 // Changes fixed numeric operands in this game's loaded image at startup.
 // Game logs are mirrored beside this DLL. No writes to the original files.
 #define WIN32_LEAN_AND_MEAN
@@ -163,7 +163,7 @@ void start(const MLApi* api) {
     if (changes[6].active != 1)
         api->Log(name,"TEST MODE. First guest slot %d. To restore all slots set Test guest slot = 0 and restart.",int(changes[6].active+1));
     else
-        api->Log(name,"v1.1.0 active. 8 players (1 host + 7 guests). Build 27345207.");
+        api->Log(name,"v1.1.1 active. 8 players (1 host + 7 guests). Build 27345207.");
 }
 } // namespace
 
