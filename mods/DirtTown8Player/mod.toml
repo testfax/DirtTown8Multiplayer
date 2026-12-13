@@ -1,6 +1,6 @@
 name = "DirtTown8Player"
-version = "1.1.0"
-description = "Host a Dirt Town session for up to eight players. Install on the host and all guests. Windows build 27345207."
+version = "1.1.1"
+description = "Host a Dirt Town session for up to eight players. Install on the host and all guests. Windows build 27345207. Update both mod.toml and the DLL together."
 loader = "2.4.0"
 game = ["3c3449b46d64"]
 enabled = true
