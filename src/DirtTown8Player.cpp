@@ -1,4 +1,4 @@
-// DirtTown8Player 1.0.1. Dirt Town Mod Loader 2.4.0 SDK, Windows x64.
+// DirtTown8Player 1.1.0. Dirt Town Mod Loader 2.4.0 SDK, Windows x64.
 // Changes fixed numeric operands in this game's loaded image at startup.
 // Game logs are mirrored beside this DLL. No writes to the original files.
 #define WIN32_LEAN_AND_MEAN
@@ -12,7 +12,7 @@
 namespace {
 using Byte = uint8_t;
 constexpr char name[] = "DirtTown8Player";
-constexpr char gameId[] = "5c25db8fe242";
+constexpr char gameId[] = "3c3449b46d64";
 static_assert(sizeof(void*) == 8 && offsetof(MLApi, game_id) == 0x98);
 static_assert(offsetof(MLApi, Setting) == 0x40 && offsetof(MLApi, Log) == 0x18);
 
@@ -34,11 +34,11 @@ bool supported(const MLApi* api) {
     auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS64*>(g + dos->e_lfanew);
     return nt->Signature == IMAGE_NT_SIGNATURE &&
            nt->FileHeader.Machine == IMAGE_FILE_MACHINE_AMD64 &&
-           nt->FileHeader.TimeDateStamp == 0x6B1ABB12 &&
+           nt->FileHeader.TimeDateStamp == 0x6B1D9278 &&
            nt->OptionalHeader.Magic == IMAGE_NT_OPTIONAL_HDR64_MAGIC &&
-           nt->OptionalHeader.SizeOfImage == 0x2173000 &&
+           nt->OptionalHeader.SizeOfImage == 0x21FB000 &&
            nt->OptionalHeader.AddressOfEntryPoint == 0x1420 &&
-           same(g + 0x1C88E39, "5c25db8fe242\0" "0.2.0\0");
+           same(g + 0x1D0A6B9, "3c3449b46d64\0" "0.2.0\0");
 }
 
 // These are the surrounding instructions of the exact supported game build.
@@ -48,20 +48,25 @@ template<size_t N>
 constexpr Window check(DWORD rva, const char (&expected)[N]) {
     return {rva,expected,N-1};
 }
+// In the December 13 build the host selects an ID, checks for an
+// existing connection and only stores the ID for a fresh join.
 constexpr Window windows[] = {
-    check(0xB51028, "\x41\xb8\x01\x00\x00\x00\x45\x89\x46\x08\x48\x39\xca"),
-    check(0xB52A9C, "\x41\x83\xc0\x01\xe9\x89\xe5\xff\xff"),
-    check(0xB51108, "\x41\x83\xf8\x03\x0f\x8f\x3a\x57\x00\x00"),
-    check(0xB2EE84, "\x8b\xb4\x24\x90\x01\x00\x00\x8d\x46\xff\x83\xf8\x02\x0f\x87\x81\x03\x00\x00"),
-    check(0xB51A87, "\x41\x83\xfc\x03\x76\x15\x41\xb8\x04\x00\x00\x00\x44\x89\xe2\x48\x8d\x0d\x63\x94\x13\x01"),
-    check(0xB5684C, "\xba\x04\x00\x00\x00\x48\x8d\x0d\x00\x44\x13\x01"),
-    check(0xB56865, "\x41\xc7\x46\x08\xff\xff\xff\xff\xba\x04\x00\x00\x00\x48\x89\xf9\xe8\xe6\x3b\xcc\xff"),
-    check(0xB2F218, "\x41\xb8\x04\x00\x00\x00\x89\xf2\x48\x8d\x0d\xa9\xae\x15\x01"),
-    // Leave the existing bounds for walkers, roster entries and peer links alone.
-    check(0xEFEFFA, "\x48\x83\xc3\x01\x48\x83\xfb\x08\x0f\x84\x46\x06\x00\x00"),
-    check(0xB51A53, "\x83\x7d\x00\x07\x0f\x87\xcf\x0d\x00\x00"),
-    check(0xB51DE0, "\x83\x3b\x07\x0f\x87\x43\x0a\x00\x00"),
-    check(0xB52619, "\x83\xfa\x07\x0f\x87\x9d\x29\x00\x00"),
+    check(0xBC559A, "\x4c\x8b\x80\x68\x14\x00\x00\x48\x8b\x88\x60\x14\x00\x00\x41\xba\x01\x00\x00\x00\x66\x90\x49\x39\xc8"),  // peer list and first guest ID
+    check(0xBC642E, "\x41\x83\xc2\x01\xe9\x79\xf1\xff\xff"),  // next free slot
+    check(0xBC567E, "\x41\x83\xfa\x03\x7e\x09\x40\x84\xf6\x0f\x85\x3f\x53\x00\x00\x48\x8d\x84\x24\x30\x02\x00\x00\x44\x89\x54\x24\x60"),  // new join versus existing Steam link
+    check(0xBC9855, "\x4d\x85\xff\x40\x0f\x94\xc6\xe9\x47\xbd\xff\xff"),  // existing peer detection
+    check(0xBC9716, "\x4d\x85\xff\x0f\x84\x21\x02\x00\x00"),  // reuse the reconnect path
+    check(0xBC9940, "\x44\x8b\x54\x24\x60"),  // reload the selected ID
+    check(0xBC9958, "\x45\x89\x56\x08\x45\x89\xd0"),  // store the new ID
+    check(0xBA1AA4, "\x44\x8b\x8c\x24\xb0\x01\x00\x00\x41\x8d\x41\xff\x83\xf8\x02\x0f\x87\x8b\x02\x00\x00\x80\xbb\xf5\x12\x00\x00\x00\x0f\x85\x1a\x03\x00\x00"),  // client welcome and rejoin
+    check(0xBC4CE5, "\x41\x83\xfc\x03\x76\x15\x41\xb8\x04\x00\x00\x00\x44\x89\xe2\x48\x8d\x0d\x95\x80\x14\x01"),  // roster warning
+    check(0xBCA9CC, "\xba\x04\x00\x00\x00\x48\x8d\x0d\x30\x20\x14\x01"),  // full session log
+    check(0xBCA9ED, "\x48\x8b\xbc\x24\x88\x00\x00\x00\xba\x04\x00\x00\x00\x48\x89\xf9\xe8\x0e\x56\xcb\xff"),  // full session reply
+    check(0xBA1D44, "\x41\xb8\x04\x00\x00\x00\x44\x89\xca\x48\x8d\x0d\x84\xa1\x16\x01"),  // client diagnostic
+    check(0xF685D2, "\x48\x83\xc3\x01\x48\x83\xfb\x08\x0f\x84\x4f\x06\x00\x00"),  // eight walkers
+    check(0xBC4C6F, "\x83\x7d\x00\x07\x0f\x87\xbe\x17\x00\x00"),  // roster limit
+    check(0xBC6459, "\x83\x3e\x07\x77\xf2"),  // roster filter
+    check(0xBC49CC, "\x83\xfa\x07\x0f\x87\x6e\x41\x00\x00"),  // peer link limit
 };
 DWORD mismatch(const Byte* g) {
     for (const auto& w : windows) {
@@ -75,16 +80,16 @@ DWORD mismatch(const Byte* g) {
 
 struct Change { DWORD rva; Byte stock, active; };
 Change changes[] = {
-    {0xB5684D, 4, 8}, // host capacity log
-    {0xB5686E, 4, 8}, // session-full reply
-    {0xB2F21A, 4, 8}, // client diagnostic
-    {0xB51A8F, 4, 8}, // roster diagnostic
-    {0xB51A8A, 3, 7}, // warn only for IDs beyond the existing walker range
-    {0xB2EE90, 2, 6}, // unsigned guest ID minus one <= 6, including reconnect
-    {0xB5102A, 1, 1}, // first guest ID, optional private test only
-    {0xB5110B, 3, 7}  // host maximum guest ID, applied last
+    {0xBCA9CD, 4, 8}, // host capacity log
+    {0xBCA9F6, 4, 8}, // session-full reply
+    {0xBA1D46, 4, 8}, // client diagnostic
+    {0xBC4CED, 4, 8}, // roster diagnostic
+    {0xBC4CE8, 3, 7}, // warn only for IDs beyond the existing walker range
+    {0xBA1AB2, 2, 6}, // unsigned guest ID minus one <= 6, including reconnect
+    {0xBC55AA, 1, 1}, // first guest ID, optional private test only
+    {0xBC5681, 3, 7}  // host maximum guest ID, applied last
 };
-constexpr DWORD pages[] = {0xB2E000,0xB2F000,0xB51000,0xB56000};
+constexpr DWORD pages[] = {0xBA1000,0xBC4000,0xBC5000,0xBCA000};
 constexpr unsigned pageCount = sizeof(pages)/sizeof(pages[0]);
 constexpr unsigned changeCount = sizeof(changes)/sizeof(changes[0]);
 Byte* installed = nullptr;
@@ -131,10 +136,12 @@ bool changeCapacity(Byte* g, bool enable, const MLApi* api) {
     return done;
 }
 
+#include "GuestRendering.hpp"
+
 void start(const MLApi* api) {
     if (!api || !api->Log) return;
     if (api->version<5 || !supported(api)) {
-        api->Log(name,"Inactive. Requires Dirt Town Windows 0.2.0 5c25db8fe242 (Steam 27290801).");
+        api->Log(name,"Inactive. Requires Dirt Town Windows 0.2.0 3c3449b46d64 (Steam 27345207).");
         return;
     }
     if (const DWORD bad = mismatch(api->game)) {
@@ -152,10 +159,11 @@ void start(const MLApi* api) {
         return;
     }
     installed = api->game;
+    GuestRendering::begin(api);
     if (changes[6].active != 1)
         api->Log(name,"TEST MODE. First guest slot %d. To restore all slots set Test guest slot = 0 and restart.",int(changes[6].active+1));
     else
-        api->Log(name,"v1.0.1 active. 8 players (1 host + 7 guests). Build 27290801.");
+        api->Log(name,"v1.1.0 active. 8 players (1 host + 7 guests). Build 27345207.");
 }
 } // namespace
 
